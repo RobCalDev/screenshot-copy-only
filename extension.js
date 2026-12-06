@@ -37,6 +37,9 @@ export default class ScreenshotCopyOnly extends Extension {
 
             const extension = this;
             this._injections.overrideMethod(ui, 'open', original => function (...args) {
+                // Shell ignores a second open while it captures the preview.
+                if (this._openingCoroutineInProgress)
+                    return original.apply(this, args);
                 // Every opening, including portal requests and the stock shortcut,
                 // defaults to normal behavior unless our shortcut requested it.
                 const copyOnly = extension._nextOpenCopyOnly;
