@@ -42,6 +42,13 @@ class PackageTest(unittest.TestCase):
                     self.assertIn('GPL-2.0-or-later', archive.read('NOTICE').decode())
                 digest = hashlib.sha256(original).hexdigest()
                 self.assertEqual(Path(f'{bundle}.sha256').read_text(), f'{digest}  {bundle.name}\n')
+                # A failed rebuild must leave the last usable release pair intact.
+                (package.ROOT / 'prefs.js').unlink()
+                with self.assertRaises(FileNotFoundError):
+                    package.main()
+                self.assertEqual(bundle.read_bytes(), original)
+                self.assertEqual(Path(f'{bundle}.sha256').read_text(), f'{digest}  {bundle.name}\n')
+
             finally:
                 package.ROOT = original_root
 
