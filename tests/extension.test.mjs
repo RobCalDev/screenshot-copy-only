@@ -331,3 +331,26 @@ test('a pending open failure after disable has no extension callbacks or notific
     assert.equal(calls.notifications.length, 0);
     assert.equal(extension._copyOnly, false);
 });
+
+test('a stock open ignored during capture setup preserves the pending copy-only shortcut', async () => {
+    const {extension, ui, calls} = await fixture();
+    const open = ui.open;
+    ui.open = async function (...args) {
+        if (this._openingCoroutineInProgress)
+            return;
+        this._openingCoroutineInProgress = true;
+        await open.apply(this, args);
+        this._openingCoroutineInProgress = false;
+    };
+    extension.enable();
+    let finish;
+    calls.openGate = new Promise(resolve => { finish = resolve; });
+    calls.shortcut();
+    await ui.open();
+    finish();
+    await new Promise(setImmediate);
+    await ui._saveScreenshot();
+    assert.equal(calls.saved, 0);
+    assert.equal(calls.copied.length, 1);
+    extension.disable();
+});
